@@ -6,7 +6,10 @@ import time
 from pathlib import Path
 from typing import Any, Dict, Literal, Optional
 
-import orjson
+try:
+    import orjson
+except ImportError:
+    from aiograpi import compat_json as orjson
 
 from aiograpi import httpx_ext
 from aiograpi.exceptions import (

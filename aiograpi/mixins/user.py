@@ -3,7 +3,10 @@ import logging
 from copy import deepcopy
 from typing import Any, AsyncIterator, Dict, List, Literal, Optional, Sequence, Tuple, Union
 
-from orjson import JSONDecodeError
+try:
+    from orjson import JSONDecodeError
+except ImportError:
+    from json import JSONDecodeError
 
 from aiograpi.exceptions import (
     ClientError,

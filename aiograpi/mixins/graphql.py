@@ -4,7 +4,10 @@ import logging
 import time
 from typing import Optional
 
-import orjson
+try:
+    import orjson
+except ImportError:
+    from aiograpi import compat_json as orjson
 
 from aiograpi import config, httpx_ext
 from aiograpi.exceptions import (

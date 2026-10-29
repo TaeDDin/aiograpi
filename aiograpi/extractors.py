@@ -5,7 +5,10 @@ import logging
 import re
 from copy import deepcopy
 
-import orjson
+try:
+    import orjson
+except ImportError:
+    from aiograpi import compat_json as orjson
 
 from .types import (
     About,

@@ -2,7 +2,10 @@ import asyncio
 import ssl
 
 import httpx
-import orjson
+try:
+    import orjson
+except ImportError:
+    from aiograpi import compat_json as orjson
 import zstandard as zstd
 from httpx import (
     CloseError,
