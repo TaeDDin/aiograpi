@@ -2,11 +2,22 @@ import asyncio
 import ssl
 
 import httpx
+
 try:
     import orjson
 except ImportError:
     from aiograpi import compat_json as orjson
-import zstandard as zstd
+
+try:
+    from compression.zstd import ZstdDecompressor
+except ImportError:
+    # Python < 3.14
+    from zstandard import ZstdDecompressor as _ZstdDecompressor
+
+    def ZstdDecompressor():
+        return _ZstdDecompressor().decompressobj()
+
+
 from httpx import (
     CloseError,
     ConnectError,
@@ -40,7 +51,7 @@ httpx.Response.json = lambda self: orjson.loads(self.content)
 
 class ZstdDecoder(ContentDecoder):
     def __init__(self) -> None:
-        self.decompressor = zstd.ZstdDecompressor().decompressobj()
+        self.decompressor = ZstdDecompressor()
 
     def decode(self, data: bytes) -> bytes:
         # TODO: optimization
@@ -49,15 +60,14 @@ class ZstdDecoder(ContentDecoder):
         data_parts = [self.decompressor.decompress(data)]
         while self.decompressor.eof and self.decompressor.unused_data:
             unused_data = self.decompressor.unused_data
-            self.decompressor = zstd.ZstdDecompressor().decompressobj()
+            self.decompressor = ZstdDecompressor()
             data_parts.append(self.decompressor.decompress(unused_data))
         return b"".join(data_parts)
 
     def flush(self) -> bytes:
-        ret = self.decompressor.flush()
         if not self.decompressor.eof:
             raise DecodingError("Zstandard data is incomplete")
-        return ret
+        return b""
 
 
 SUPPORTED_DECODERS["zstd"] = ZstdDecoder
