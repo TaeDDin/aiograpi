@@ -81,13 +81,15 @@ Low level methods:
 | search_followers_v1(user_id: str, query: str)                                       | List[UserShort]             | Search by followers by Private Mobile API                                  |
 | search_following_v1(user_id: str, query: str)                                       | List[UserShort]             | Search by following by Private Mobile API                                  |
 | private_graphql_followers_list(user_id: str, rank_token: str, ..., order: Optional[FOLLOWERS_ORDER] = None) | dict | Raw private mobile GraphQL followers list. Supports `date_followed_latest` and `date_followed_earliest` |
-| private_graphql_following_list(user_id: str, rank_token: str, ..., order: Optional[FOLLOWERS_ORDER] = None) | dict | Raw private mobile GraphQL following list. Supports mobile `order` when accepted by Instagram |
+| private_graphql_following_list(user_id: str, rank_token: str, ..., order: Optional[FOLLOWERS_ORDER] = None) | dict | Raw private mobile GraphQL following list. Accepts the mobile `order` option |
+
+Use `order="date_followed_latest"` or `order="date_followed_earliest"` with `FollowingList` to request chronological sorting for your own following list. When you request another account’s list, Instagram may ignore both values and return the same viewer-ranked order. The raw and typed GraphQL helpers preserve the order returned by Instagram. [See issue #2857](https://github.com/subzeroid/instagrapi/issues/2857).
 
 `user_follow()` returns `True` only when it sends a new follow action and Instagram reports either an immediate follow or a new outgoing follow request for a private account. It returns `False` when the current account already follows the target or already has a pending outgoing follow request. Use `user_friendship_v1()` when you need to distinguish `following` from `outgoing_request`.
 
 `UserShort` objects returned from private GraphQL follow-list payloads preserve selected v2-only fields when Instagram sends them: `friendship_status`, `profile_pic_id`, `fbid_v2`, `interop_messaging_user_fbid`, `strong_id__`, and raw `account_badges`. The legacy `latest_reel_media` property is also populated from Instagram's current `1llatest_reel_media` key.
 
-When the account is authorized, `user_followers()` and `user_following()` prefer the private mobile API and automatically retry through the private mobile GraphQL follow-list surface (`FollowersList`/`FollowingList`) when the private endpoint fails or the followers list is limited. The legacy public GraphQL query is only used as the last resort, because Instagram returns an empty `edges` list for the legacy followers/following query hash. `user_followers_private_gql()` and `user_following_private_gql()` expose that private GraphQL surface directly.
+When authenticated, `user_followers()` and `user_following()` use the private mobile API and may restart through private GraphQL (`FollowersList`/`FollowingList`) for endpoint/schema failures or a limited followers response. They do not fall back to legacy public queries. Authorization, challenge, throttling, transport and programming errors propagate.
 
 Example:
 
@@ -180,3 +182,7 @@ except InvalidTargetUser:
     # Instagram refuses chaining for locked-down / private targets
     suggested = {"users": []}
 ```
+
+### Public profile routing
+
+The public branches of `user_info()`, `user_info_by_username()` and `user_id_from_username()` use modern profile GraphQL. `user_info_gql(user_id)` fetches the profile directly by ID. Private-first selection and caches are preserved; `user_info_by_username_gql()` remains an explicit legacy method. See [public profile routing and remaining legacy queries](public-transport.md#modern-profile-routing-and-remaining-legacy-queries) for session requirements and migration limits.

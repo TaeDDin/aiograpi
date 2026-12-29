@@ -52,7 +52,7 @@ In terms of Instagram, this is called Media, usually users call it publications 
 | media_pin(media_id: str)                                        | bool               | Pin a media to user profile
 | media_unpin(media_id: str)                                      | bool               | Unpin a media to user profile
 | clip_mashup_info(media_pk: str)                                 | dict               | Fetch Reel remix/reuse availability metadata
-| clip_seen(media_ids: List[str], blend_media_ids: List[str] = None) | bool            | Mark Reels/Clips as seen through the Clips seen-state endpoint
+| clip_seen(media_ids, blend_media_ids=None, *, progress=None) | bool            | Mark Reels/Clips as seen through the Clips seen-state endpoint
 | clip_pin(media_pk: str)                                         | bool               | Pin a Reel to the Reels tab/profile Reels grid
 | clip_unpin(media_pk: str)                                       | bool               | Unpin a Reel from the Reels tab/profile Reels grid
 | media_upload_status(post_client_id: str)                        | dict               | Poll the processing status of an async upload by its client-side upload id until `COMPLETED`
@@ -64,6 +64,11 @@ Media notes are separate from Direct inbox Notes. Use `media_note_create()` and 
 
 Use `clip_seen()` for Reels/Clips. `media_seen()` keeps the older story/reel-tray seen payload. Instagram still decides whether a seen-state event is counted in view analytics.
 
+Pass `progress=[(media_id, position_ms)]` to include playback progress you measured. The SDK
+preserves each media ID as supplied, uses the last position for repeated IDs, and adds the
+current Unix timestamp in milliseconds. Each position must be a non-negative integer.
+Omit `progress` or pass an empty sequence to send a seen-state request without progress.
+
 `media_share_to_story()` uploads a story background and attaches the feed media as a story sticker. Pass a 9:16
 background image, or omit `background` to generate a temporary black 720x1280 image.
 
@@ -71,10 +76,10 @@ Low level methods:
 
 | Method                                                          | Return       | Description
 | --------------------------------------------------------------- | ------------ | --------------------------------------------
-| media_info_gql(media_pk: int)                                   | Media        | Get Media from PK by Public Graphql API
+| media_info_gql(media_pk: int)                                   | Get media info directly through the existing modern GraphQL query | Get Media from PK by Public Graphql API
 | media_info_v1(media_pk: int)                                    | Media        | Get Media from PK by Private Mobile API
-| user_medias_gql(user_id: int, amount: int = 0, sleep: int = 0) | List\[Media] | Get user media from the private app GraphQL timeline, falling back to public GraphQL on a client error
-| user_medias_chunk_gql(user_id: int, sleep: int = 2, end_cursor=None, amount: int = 0) | Tuple\[List\[Media], str] | Get one page from the private app GraphQL timeline, falling back to public GraphQL on a client error
+| user_medias_gql(user_id: int, amount: int = 0, sleep: int = 0) | List\[Media] | Get user media from the private app GraphQL timeline, with anonymous first-page public fallback on endpoint/schema errors
+| user_medias_chunk_gql(user_id: int, sleep: int = 2, end_cursor=None, amount: int = 0) | Tuple\[List\[Media], str] | Get one page from the private app GraphQL timeline, with anonymous first-page public fallback on endpoint/schema errors
 | user_medias_paginated_gql(user_id: str, amount: int = 0, sleep: int = 2, end_cursor=None) | Tuple\[List\[Media], str] | Compatibility alias for `user_medias_chunk_gql`
 | user_medias_v1(user_id: str, amount: int = 18)                  | List\[Media] | Get a user's media by Private Mobile API
 | user_medias_chunk_v1(user_id: str, end_cursor: str = "") | Tuple\[List\[Media], str] | Get a page of user's media by Private Mobile API
@@ -645,3 +650,7 @@ Timeline helpers:
 ....
 }
 ```
+
+### Modern public media lookup
+
+`media_info_gql(media_pk)` uses the current web `doc_id` query directly and returns a typed `Media`. It no longer sends the legacy media `query_hash` first. It can reuse a saved session; anonymous availability is not guaranteed. The high-level `media_info()` keeps its private-first behavior for authenticated clients. See [public web routing](public-transport.md#modern-profile-routing-and-remaining-legacy-queries) for the remaining legacy operations.

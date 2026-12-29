@@ -13,6 +13,27 @@ Viewing location info and medias by location
 | fbsearch_places(query: str, lat: float = 40.74, lng: float = -73.94) | List[Location] | >Search places via Facebook Search (40.74/-73.94 - New York, default GEO)
 
 
+`location_info()` identifies `external_id_source` as `facebook_places` when its
+private response selects a positive `facebook_places_id` and has neither
+`external_id_source` nor `external_source`. A truthy generic `external_id` takes
+precedence over `facebook_places_id` and does not identify a provider. Explicit
+source fields are preserved, including `None` and empty values.
+
+`location_search_pk()` returns matching private info directly when it includes a
+positive external ID and a nonempty source. This also avoids legacy name search
+when `location_build()` or `location_complete()` resolves that PK. Missing
+coordinates stay `None`; the library does not invent them. Incomplete private
+identity still uses the existing name-search fallback. `location_search_name()`
+calls legacy `top_search()` and can raise `ClientNotFoundError` on HTTP 404.
+With a saved session, if the legacy search returns 404 for an exact private PK
+that has neither an external ID nor a source, `location_search_pk()` checks the
+place's web page and the web editor's place search. It accepts a single result
+with the same place PK, name and nearby coordinates. The returned location keeps
+its PK and uses the linked Facebook page ID with source `facebook_places` when
+available. Otherwise it uses the matched Meta ID with source `meta_places`.
+If no such match appears,
+the original 404 propagates. Use `fbsearch_places()` for mobile place search.
+
 Example:
 
 ``` python

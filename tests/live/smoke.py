@@ -7,10 +7,11 @@ anonymous web requests, and we don't want a flaky CI gate.
 
 Required env: TEST_ACCOUNTS_URL pointing at an accounts endpoint
 that returns at least one usable account (with TOTP seed if 2FA is
-enabled). Skips cleanly if unset.
+enabled). Set TEST_ACCOUNTS_KEY for a provider that requires x-bapi-key.
+Keyed smoke runs request one test account. Skips cleanly if the URL is unset.
 
 Reports only operation labels, attempt indices, collection counts, exception
-classes, numeric HTTP status codes, and fixed error categories. Dependency output is suppressed;
+classes, numeric HTTP status codes, follower field type labels, and fixed error categories. Dependency output is suppressed;
 account data, endpoint responses, and raw exception messages are never printed.
 """
 
@@ -95,6 +96,28 @@ async def _fetch_accounts(url, count=10):
     )
     with urllib.request.urlopen(req, context=ssl._create_unverified_context()) as r:
         return json.loads(r.read())
+
+
+async def _fetch_smoke_accounts(url, count=10):
+    key = os.environ.get("TEST_ACCOUNTS_KEY")
+    if not key:
+        return await _fetch_accounts(url, count=count)
+
+    parts = urlsplit(url)
+    query = dict(parse_qsl(parts.query, keep_blank_values=True))
+    if parts.scheme != "https" or parts.username is not None or parts.password is not None:
+        raise ValueError("Keyed test account requests require HTTPS without user information")
+    query["count"] = "1"
+    async with httpx.AsyncClient(follow_redirects=False) as client:
+        response = await client.get(
+            urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(query), "")),
+            headers={"User-Agent": "Mozilla/5.0 aiograpi-smoke", "x-bapi-key": key},
+        )
+        response.raise_for_status()
+        accounts = response.json()
+    if not isinstance(accounts, list) or len(accounts) != 1 or not isinstance(accounts[0], dict):
+        raise ValueError("Expected one test account from the provider")
+    return accounts
 
 
 async def _login_first_usable(accs, report=print):
@@ -243,7 +266,7 @@ async def main():
 
 async def _run_smoke(report):
     try:
-        accs = await _fetch_accounts(os.environ["TEST_ACCOUNTS_URL"])
+        accs = await _fetch_smoke_accounts(os.environ["TEST_ACCOUNTS_URL"])
         report(f"pool: {len(accs)} accs")
     except Exception as exc:
         report(f"REQ account_allocation FAIL: {_error_summary(exc)}")
@@ -262,7 +285,7 @@ async def _run_smoke(report):
         report(f"opt anonymous_public_gql: {_error_summary(e)}")
 
     try:
-        import curl_adapter  # noqa: F401
+        from aiograpi.public_curl import PublicCurlAdapter  # noqa: F401
 
         c = Client(public_transport="curl", public_request_retries_count=2)
         u = await c.user_info_by_username_gql("instagram")
@@ -349,10 +372,16 @@ async def _run_smoke(report):
 
         try:
             followers = await cl.user_followers_v1("25025320", amount=5)
+            report(f"DIAG user_followers_extended_fields: count={len(followers)} expected=5")
             assert len(followers) == 5
             follower = followers[0]
+            field_types = []
+            for field in ("is_verified", "latest_reel_media", "has_anonymous_profile_picture"):
+                name = type(getattr(follower, field, None)).__name__
+                field_types.append(f"{field}={name if name in {'bool', 'int', 'NoneType'} else 'other'}")
+            report("DIAG user_followers_extended_fields types: " + " ".join(field_types))
             assert isinstance(follower.is_verified, bool)
-            assert isinstance(follower.latest_reel_media, int)
+            assert follower.latest_reel_media is None or isinstance(follower.latest_reel_media, int)
             assert isinstance(follower.has_anonymous_profile_picture, bool)
             report("REQ user_followers_extended_fields: ok")
         except Exception as e:

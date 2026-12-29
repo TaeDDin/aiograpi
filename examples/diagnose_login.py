@@ -215,6 +215,7 @@ def empty_bloks_summary():
         "fallback_reference_present": False,
         "login_success_reference_present": False,
         "continuation_reference_present": False,
+        "account_recovery_reference_present": False,
         "two_step_context_parsed": False,
         "profile_code_context_parsed": False,
         "error_reference_present": False,
@@ -242,6 +243,8 @@ def summarize_bloks(data):
         summary["continuation_reference_present"] = any(
             BLOKS_APPS[app].startswith(("two_step/", "profile_code/")) for app in apps
         )
+        # A reference can occur in an inactive branch; it is not a password verdict.
+        summary["account_recovery_reference_present"] = "account_recovery" in strings or '"account_recovery"' in text
         summary["fallback_reference_present"] = any(value.startswith("CAA_LOGIN_FALLBACK:") for value in strings)
         summary["login_success_reference_present"] = any(
             marker in strings or f'"{marker}"' in text for marker in ("login_success", "two_fac_redirect")
@@ -275,6 +278,31 @@ def summarize_bloks(data):
     return summary
 
 
+def summarize_usdid(data):
+    """Keep only typed status fields from a USDID registration response."""
+    payload = data if isinstance(data, dict) else {}
+    result = payload.get("data")
+    registrations = result.items() if isinstance(result, dict) else ()
+    registration = next(
+        (value for key, value in registrations if "usdid_registration" in key and isinstance(value, dict)),
+        {},
+    )
+    success = registration.get("success")
+    errors = payload.get("errors")
+    errors_present = isinstance(errors, list) and bool(errors)
+    first_error = errors[0] if errors_present and isinstance(errors[0], dict) else {}
+    code = first_error.get("code")
+    is_transient = first_error.get("is_transient")
+    allow_retry = first_error.get("allow_user_retry")
+    return {
+        "registration_success": success if isinstance(success, bool) else None,
+        "graphql_errors_present": errors_present,
+        "graphql_error_code": 4789001 if isinstance(code, int) and code == 4789001 else None,
+        "is_transient": is_transient if isinstance(is_transient, bool) else None,
+        "allow_user_retry": allow_retry if isinstance(allow_retry, bool) else None,
+    }
+
+
 def summarize_response(response):
     url = urlsplit(str(response.url))
     data = None
@@ -295,6 +323,8 @@ def summarize_response(response):
         "proxy_error_category": proxy_error_category(response.headers.get("Proxy-Status")),
         "retry_after_present": "Retry-After" in response.headers,
     }
+    if summary["endpoint"] == "usdid/registration":
+        summary["usdid"] = summarize_usdid(data)
     if "/bloks/" in url.path:
         try:
             summary["bloks"] = summarize_bloks(data)
@@ -458,6 +488,13 @@ async def diagnose(client, username, password, *, relogin=False, verification_co
                 report["outcome"] = "success" if result else "false_return"
             except (Exception, KeyboardInterrupt) as exc:
                 report["exception"] = {**summarize_json(vars(exc)), "type": type(exc).__name__}
+                initial = getattr(exc, "caa_initial_outcome", None)
+                if isinstance(initial, dict):
+                    try:
+                        report["initial_caa"] = summarize_caa_outcome(client, initial)
+                        report["initial_caa"]["bloks"] = summarize_bloks(initial.get("result"))
+                    except Exception:
+                        report["initial_caa"] = {"inspection_error": True}
     report["last_json"] = summarize_json(client.last_json)
     return report
 

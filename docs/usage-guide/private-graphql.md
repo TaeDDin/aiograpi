@@ -39,10 +39,13 @@ query) and as **named convenience wrappers** (`user_info_v2_gql`,
 | Top audio trends categories | `Client.private_graphql_top_audio_trends_eligible_categories()` |
 | Memories pog (story memories pog in home tray) | `Client.private_graphql_memories_pog()` |
 | Mark inbox tray as seen | `Client.private_graphql_update_inbox_tray_last_seen()` |
+| Account search in the web search box | `Client.web_search_users(query)` |
 | Search keyword typeahead | `Client.fbsearch_keyword_typeahead(query)` |
 | Search typeahead stream | `Client.fbsearch_typeahead_stream(query)` |
 | Typeahead users (flattened) | `Client.fbsearch_typehead(query)` |
 | Top media search | `Client.media_search(query, amount=27)` |
+| First page of mobile Top GraphQL media search | `Client.media_search_top_gql(query, amount=0)` |
+| Paginated mobile Top GraphQL media search | `Client.media_search_top_gql_chunk(query, cursor=None)` |
 | Generic SERP fetch (top / user / clips / popular) | `Client.fbsearch_item(item_id, search_surface, query)` |
 | Accounts SERP (v2) | `Client.fbsearch_accounts_v2(query, page_token=None)` |
 | Reels SERP (v2) | `Client.fbsearch_reels_v2(query, reels_max_id=None, rank_token=None)` |
@@ -103,12 +106,48 @@ top = await cl.fbsearch_topsearch_v2("python")
 accounts = await cl.fbsearch_accounts_v2("python")
 reels = await cl.fbsearch_reels_v2("python")
 media_hits = await cl.media_search("python", amount=3)
+top_media_hits = await cl.media_search_top_gql("python", amount=3)
 
 # Pagination: pass the cursor from the previous response back in.
 more_accounts = await cl.fbsearch_accounts_v2(
     "python", page_token=accounts.get("next_page_token")
 )
 ```
+
+Top GraphQL pagination returns media and an opaque cursor. Pass the cursor with the same query and authenticated session. A page can be empty when more pages are available. Stop when the cursor is `None`.
+
+```python
+medias, cursor = await cl.media_search_top_gql_chunk("python")
+while cursor is not None:
+    page, cursor = await cl.media_search_top_gql_chunk("python", cursor)
+    medias.extend(page)
+```
+
+`media_search()` raises `PrivateError` when the response omits `media_grid`, returns `null`, or has a malformed grid or sections payload. A valid empty grid still returns `[]`. The exception also propagates on later pages instead of returning partial results. Repeated pagination cursor pairs stop further requests. These checks do not guarantee that Instagram will return search results.
+
+If `media_search()` fails with `Missing media_grid in fbsearch/top_serp response`, use `media_search_top_gql()` for the first page of mobile Top search. To paginate, start a separate search with `media_search_top_gql_chunk(query, cursor=None)`. The original REST response is tracked in [instagrapi #2961](https://github.com/subzeroid/instagrapi/issues/2961).
+
+### Web account search
+
+With an authenticated session loaded, fetch account suggestions as `UserShort` objects. A blank query raises `ValueError`.
+
+```python
+accounts = await cl.web_search_users("python")
+```
+
+### When legacy web search returns HTTP 404
+
+`web_search_topsearch()` uses the legacy `i.instagram.com/api/v1/web/search/topsearch/` route. That route can return HTTP 404. `web_search_topsearch_hashtags()` calls the same helper. See [instagrapi #2994](https://github.com/subzeroid/instagrapi/issues/2994) for the observed responses.
+
+Use `fbsearch_topsearch_flat()` to retrieve accounts and hashtags together. It returns a flat list of raw entries.
+
+```python
+entries = await cl.fbsearch_topsearch_flat("python")
+accounts = [entry["user"] for entry in entries if "user" in entry]
+hashtags = [entry["hashtag"] for entry in entries if "hashtag" in entry]
+```
+
+Use `web_search_users()` for typed web accounts, `search_hashtags()` for typed hashtags, and `fbsearch_places()` for mobile place search. See the [Location guide](location.md) for place lookup details.
 
 ## Calling unwrapped doc_ids directly
 

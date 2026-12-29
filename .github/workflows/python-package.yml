@@ -24,7 +24,7 @@ on:
           - all
 
 env:
-  PYTHON_VERSION: "3.13.5"
+  PYTHON_VERSION: "3.13"
 
 jobs:
   dependency-audit:
@@ -41,7 +41,8 @@ jobs:
           test: "true"
 
       - name: Run pip-audit
-        run: pip-audit --strict --progress-spinner off .
+        # TODO: Remove this ignore once a Pillow release fixes CVE-2026-137940.
+        run: pip-audit --strict --progress-spinner off --ignore-vuln CVE-2026-137940 .
 
   bandit:
     runs-on: ubuntu-latest
@@ -283,14 +284,14 @@ jobs:
           DEPENDENCIES: ${{ matrix.dependencies }}
         run: |
           if [ "$DEPENDENCIES" = minimum ]; then
-            python -m pip install ".[curl]" pytest "urllib3>=2.8.0" "curl-adapter==1.2.3" "curl_cffi==0.15.0"
+            python -m pip install ".[curl]" pytest "urllib3>=2.8.0" "curl_cffi==0.15.0"
           else
             python -m pip install ".[curl]" pytest "urllib3>=2.8.0"
           fi
           python -m pip check
       - name: Check public curl response bodies on loopback
         run: |
-          python -c "import curl_adapter"
+          python -c "import importlib.util; assert importlib.util.find_spec('curl_adapter') is None"
           python -m pytest -q tests/regression/test_public_transport.py tests/regression/test_public_transport_wire.py
 
   live-test:
@@ -314,6 +315,7 @@ jobs:
     steps:
       - name: Validate live test configuration
         env:
+          TEST_ACCOUNTS_KEY: ${{ secrets.TEST_ACCOUNTS_KEY }}
           LIVE_TEST_TARGET: ${{ github.event.inputs.test_target }}
         run: |
           if [ "$LIVE_TEST_TARGET" != "signup" ] && [ -z "$TEST_ACCOUNTS_URL" ]; then
@@ -322,6 +324,16 @@ jobs:
             echo "$message" >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
+          case "$LIVE_TEST_TARGET" in
+            ""|smoke|all)
+              if [ -z "$TEST_ACCOUNTS_KEY" ]; then
+                message="Live validation did not run: TEST_ACCOUNTS_KEY is missing. Configure the repository Actions secret and rerun this job."
+                echo "::error::$message"
+                echo "$message" >> "$GITHUB_STEP_SUMMARY"
+                exit 1
+              fi
+              ;;
+          esac
       - name: Check out code
         uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -332,6 +344,8 @@ jobs:
         with:
           test: "true"
       - name: Run end-to-end smoke
+        env:
+          TEST_ACCOUNTS_KEY: ${{ secrets.TEST_ACCOUNTS_KEY }}
         if: github.event_name != 'workflow_dispatch' || github.event.inputs.test_target == 'smoke' || github.event.inputs.test_target == 'all'
         # Required: login(TOTP), saved-session reuse, private profile,
         # search, media, followers, stories, highlights, and account-
@@ -351,6 +365,8 @@ jobs:
         # covered by the smoke above.
         run: PYTHONPATH=. python tests/live/smoke.py
       - name: Run collection pagination live test
+        env:
+          TEST_ACCOUNTS_KEY: ${{ secrets.TEST_ACCOUNTS_KEY }}
         if: github.event_name != 'workflow_dispatch' || github.event.inputs.test_target == 'smoke' || github.event.inputs.test_target == 'all'
         # Publish result counts and exit status without account diagnostics.
         run: PYTHONPATH=. pytest -q --capture=fd --tb=no --show-capture=no --disable-warnings -rN -o log_cli=false tests/live/test_collection.py::ClientCollectionLiveTestCase::test_collection_medias_by_name_pagination_live

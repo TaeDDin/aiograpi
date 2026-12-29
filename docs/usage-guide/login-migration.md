@@ -95,10 +95,31 @@ Use `--relogin` to request password login despite an authorized saved session, `
 
 The sanitized report includes response order, error categories, parsed-context booleans and CAA outcomes captured before fallback overwrites state. Marker and dialog presence flags record references. They do not prove callback execution, credential validity, verification-code acceptance or a usable session; HTTP 200 alone does not prove these either. Review only the report before sharing. Keep the settings file private: it contains session credentials and is updated even after failure. Both files are written atomically with mode 0600; saved retry preferences are retained.
 
+For `usdid/registration`, `responses[].usdid` includes the Boolean registration result and whether the response contained a nonempty GraphQL error list. It records only the known error code `4789001` and the Boolean `is_transient` and `allow_user_retry` flags from the first error when available. The registration result, code, and flags are `null` when absent or unrecognized. The report omits the error text and device data. An HTTP 200 response can still contain a GraphQL registration error.
+
 Applications can `await diagnose(client, username, password)` from the repository example. The helper restores its temporary request methods and callbacks even after cancellation, and leaves cleanup and settings persistence to the caller. Use a dedicated client/process because output suppression affects the process during observation. See the [examples README](https://github.com/subzeroid/aiograpi/blob/main/examples/README.md#login-diagnostics) for async usage.
 
 ## Installation requirements
 
 Private HTTP/2 requires `curl_cffi>=0.15.0` and libcurl 8.10 or newer. `curl_cffi` normally supplies libcurl in its wheels; a system `curl` executable and the Python `h2` package are not required for this transport. A compatible wheel or a supported native build is required for your platform. Android/Termux has not been verified.
 
-The optional `aiograpi[curl]` extra remains available for public web browser impersonation through `curl-adapter`. It is not required for private HTTP/2. See [private HTTP/2 transport](interactions.md#private-http2-transport) for TLS, proxy and timeout behavior.
+The optional `aiograpi[curl]` extra remains available for public web browser impersonation through `curl_cffi`. It is not required for private HTTP/2. See [private HTTP/2 transport](interactions.md#private-http2-transport) for TLS, proxy and timeout behavior.
+
+
+### Retained CAA evidence after a fallback error
+
+When an initial CAA response does not establish a session and the existing
+legacy fallback raises `ClientError`, the same exception retains
+`caa_initial_outcome` and `caa_initial_response`. These describe the initial CAA
+stage, even if a later attempt replaces the client's `last_json` or
+`last_response`. The exception's original type, message and `response` still
+refer to the later failure. A traceback note points to the retained evidence.
+
+These attributes can contain tokens and account data: keep them private and do
+not dump the exception's `__dict__`. The standalone login diagnostic exports an
+allowlisted `initial_caa` summary instead. Its
+`account_recovery_reference_present` flag reports only a reference in the
+response; it does not establish an incorrect password or an executed recovery
+step. A later `needs_upgrade` does not identify the cause of the initial CAA
+outcome. This diagnostic enrichment does not change fallback decisions, add
+requests, or implement notification polling.

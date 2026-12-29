@@ -126,6 +126,9 @@ class GraphQLRequestMixin(ClientMixin):
         if isinstance(target, list):
             if not isinstance(key, int):
                 return
+            if key == len(target):
+                target.append(value)
+                return
             try:
                 current = target[key]
             except IndexError:
@@ -144,13 +147,16 @@ class GraphQLRequestMixin(ClientMixin):
     def _json_from_graphql_response(self, response):
         try:
             return response.json()
-        except orjson.JSONDecodeError:
+        except json.JSONDecodeError:
             chunks = [orjson.loads(line) for line in response.text.splitlines() if line.strip()]
             if not chunks:
                 raise
             body = chunks[0]
             for chunk in chunks[1:]:
-                self._merge_incremental_graphql_payload(body, chunk)
+                updates = chunk if isinstance(chunk, list) else (chunk,)
+                for update in updates:
+                    if isinstance(update, dict):
+                        self._merge_incremental_graphql_payload(body, update)
             return body
 
     @property
@@ -161,7 +167,7 @@ class GraphQLRequestMixin(ClientMixin):
 
     async def fetch_fb_dtsg(self):
         self.inject_sessionid_to_public()
-        response = await self.graphql.get(GRAPHQL_API_URL)
+        response = await self.graphql.get("https://www.instagram.com/")
         if html := response.content.decode():
             s = html.find("__eqmc")
             e = s + 1000
@@ -392,6 +398,8 @@ class GraphQLRequestMixin(ClientMixin):
         domain: str = PRIVATE_GRAPHQL_WWW_DOMAIN,
         extra_headers: Optional[dict] = None,
         purpose: Optional[str] = "fetch",
+        *,
+        follow_redirects: bool = True,
     ) -> dict:
         data = {
             "method": "post",
@@ -433,6 +441,7 @@ class GraphQLRequestMixin(ClientMixin):
                 data=data,
                 headers=merged,
                 timeout=self.read_timeout,
+                **({"follow_redirects": False} if not follow_redirects else {}),
             )
             self.request_log(response)
             self.last_response = response

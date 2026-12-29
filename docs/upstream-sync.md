@@ -5,10 +5,60 @@
 The current recorded upstream synchronization baseline is:
 
 ```text
-instagrapi 3.2.2
+instagrapi 3.2.26
 ```
 
 In aiograpi 2.1.0, the optional [uTLS transport](usage-guide/utls.md) ports the strict native TLS/HTTP2 engine, verified source installer and HTTP/2 peer validation from instagrapi 3.1.0 through an asynchronous HTTPX boundary. Curl remains the default. The documentation Git identity correction was already ported, including aiograpi's tag-push fallback.
+
+Aiograpi 2.1.25 tracks instagrapi 3.2.26 and includes the SDK-owned public curl adapter.
+
+Aiograpi 2.1.24 tracks instagrapi 3.2.25 and recovers matching place identities after a legacy location search returns HTTP 404.
+
+The review of instagrapi 3.2.24 required no runtime change. The upstream [email signup fix](https://github.com/subzeroid/instagrapi/pull/2992) removes an extra JSON decode step. Aiograpi already returned the decoded eligibility response.
+
+Aiograpi 2.1.23 records synchronization through instagrapi 3.2.23 and includes the sanitized USDID registration diagnostic.
+
+Aiograpi 2.1.22 records synchronization through instagrapi 3.2.22 and preserves web story location stickers that omit the location name.
+
+Aiograpi 2.1.21 records synchronization through instagrapi 3.2.21 and adds optional playback progress to `clip_seen()`.
+
+Aiograpi 2.1.20 records synchronization through instagrapi 3.2.20 and keeps carousels in Top GraphQL search when individual user tags have invalid coordinates.
+
+Aiograpi 2.1.19 records synchronization through instagrapi 3.2.19 and adds `web_search_users()` for typed web account search.
+
+Aiograpi 2.1.18 records synchronization through instagrapi 3.2.18 and adds `media_search_top_gql_chunk()` for mobile Top GraphQL pagination.
+
+Aiograpi 2.1.17 records synchronization through instagrapi 3.2.17 and adds `media_search_top_gql()` for typed media from the first page of the mobile Top GraphQL search.
+
+Aiograpi 2.1.16 records synchronization through instagrapi 3.2.16 and retains the initial CAA evidence when legacy fallback fails. Its diagnostic exports a shareable summary.
+
+Instagrapi 3.2.15's linked additional-profile feature was ported from aiograpi 2.1.15, so no additional async runtime port is needed. The shared parser is identical; async transport options and cancellation-safe cleanup remain native to aiograpi. The synchronous release documents unsuccessful live creation attempts; this does not replace the separate async validation evidence.
+
+Aiograpi 2.1.15 originally shipped the linked additional-profile creation flow while recording the instagrapi 3.2.14 baseline. `create_secondary_account()` returns a separate session while retaining the main client.
+
+Aiograpi 2.1.14 records synchronization through instagrapi 3.2.14. Awaited `create_note()` uses the text-only Inbox Tray GraphQL operation to preserve emoji, with the existing audience argument and typed `Note` return.
+
+Aiograpi 2.1.13 records synchronization through instagrapi 3.2.13. Music Note creation now includes the root-field and pando request headers while retaining the existing operation and payload.
+
+Aiograpi 2.1.12 records synchronization through instagrapi 3.2.12. Awaited `direct_send()` shares one request-local navigation chain between the header and body and supports inbox attribution while retaining existing values and the historical default chain. This request-shape fix does not guarantee recovery from Direct restrictions.
+
+Aiograpi 2.1.11 records synchronization through instagrapi 3.2.11. USDID key IDs derive from the public key without rotating saved identities. Awaited media search distinguishes malformed or missing grids from valid empty results and stops repeated cursors; server-side search availability is unchanged.
+
+Aiograpi 2.1.10 records synchronization through instagrapi 3.2.10. Awaited `comment_likers_v1()` and `comment_likers()` use the private endpoint and return raw user dictionaries with optional amount truncation. Explicit GraphQL helpers and cursors remain unchanged.
+
+Aiograpi 2.1.9 records synchronization through instagrapi 3.2.9. Awaited batched user stories use the modern XDT web GraphQL query with at most 25 IDs per request, per-user limits, normalized story media identifiers and independent owner objects.
+
+Aiograpi 2.1.8 records synchronization through instagrapi 3.2.8. Awaited typed web stories use the modern GraphQL query with authenticated `fb_dtsg` bootstrap and normalized Story metadata. Saved sessions are injected into GraphQL requests and cleared on reset; private/default story routes and raw legacy helpers remain unchanged.
+
+Aiograpi 2.1.7 records synchronization through instagrapi 3.2.7. Complete matching private location identity bypasses legacy name search during PK resolution and location serialization. Explicit provider sources and missing coordinates are preserved; name-only and incomplete-identity fallback remain separate.
+
+Aiograpi 2.1.6 records synchronization through instagrapi 3.2.6. Authenticated collection reads stay on private/mobile or existing app GraphQL routes, failures propagate, and fallback cursors retain their endpoint. Public story batches preserve every response. Explicit legacy contracts and unvalidated location replacements remain separate.
+
+Aiograpi 2.1.5 uses modern queries for automatic public profile lookups and direct public media retrieval, with private-first selection and caches preserved. It records synchronization through instagrapi 3.2.5. Query IDs remain unchanged; explicit legacy compatibility and operation-specific fallbacks remain available.
+
+Aiograpi 2.1.4 isolates legacy web-profile request headers so later public requests retain their configured headers after success or failure. It records synchronization through instagrapi 3.2.4. Modern profile GraphQL methods and IDs are unchanged; this does not resolve legacy endpoint rate limits.
+
+Aiograpi 2.1.3 ports the password encryption-key lookup to `launcher/sync/`. It reads response headers independently of JSON parsing, automatic timeout retries and challenge handling, and retains response diagnostics when keys are missing. Anonymous live key retrieval validates this lookup; it does not establish successful login. Dependency constraints and the Android pin are unchanged.
 
 Aiograpi 2.1.2 allows Pydantic 2.14 on non-Android interpreters and records synchronization through instagrapi 3.2.2. Android retains the 2.12.5 pin; the matching native repost guidance and dependency metadata are already present.
 
@@ -51,6 +101,24 @@ Aiograpi 2.1.0 includes cookie-only session identity restoration and the documen
 | 3.2.0 | Development main (package version 2.1.0) | Python 3.11+, Pillow >=13,<14 and the strict runtime dependency audit were already present; the async diagnostic includes the upstream error-dialog references. Update the recorded baseline and test-only tool pins without a new runtime port or package release. |
 | 3.2.1 | 2.1.1 | Unmeasured-bandwidth defaults, standalone async login diagnostic, recorded upstream baseline and pinned PyPI publisher. |
 | 3.2.2 | 2.1.2 | Pydantic 2.14 support on non-Android interpreters, the preserved Android 2.12.5 pin and matching native repost guidance. |
+| 3.2.3 | 2.1.3 | Private launcher password-key retrieval with header-only error handling and sanitized async diagnostic coverage. |
+| 3.2.4 | 2.1.4 | Request-scoped legacy web-profile headers on success and failure; existing modern profile methods and IDs preserved. |
+| 3.2.5 | 2.1.5 | Modern automatic public profile and media routing with preserved private-first selection and caches. |
+| 3.2.6 | 2.1.6 | Authenticated collection routing, preserved failures, endpoint-owned media cursors and complete public story batches. |
+| 3.2.7 | 2.1.7 | Complete private location identity bypass with preserved provider precedence and nullable coordinates. |
+| 3.2.8 | 2.1.8 | Typed modern web stories, authenticated GraphQL token bootstrap, saved-session injection and reset cleanup. |
+| 3.2.9 | 2.1.9 | Modern batched user stories with 25-ID requests, per-user limits and normalized media identifiers. |
+| 3.2.10 | 2.1.10 | Private comment-likers endpoint, awaited raw user dictionaries and optional amount truncation; explicit GraphQL helpers retained. |
+| 3.2.11 | 2.1.11 | Public-key-derived USDID key IDs, explicit media-search grid errors and repeated-cursor termination. |
+| 3.2.12 | 2.1.12 | Request-local Direct navigation header/body alignment, optional custom chains and inbox attribution; historical default chain retained. |
+| 3.2.13 | 2.1.13 | Music Note root-field and pando request headers; existing operation and payload retained. |
+| 3.2.14 | 2.1.14 | Text Note emoji preservation through Inbox Tray GraphQL; audience and typed return preserved. |
+| 3.2.14 | 2.1.15 | Original release baseline, plus linked additional-profile creation with separate sessions. |
+| 3.2.15 | main (after 2.1.15) | Reconciled the synchronous port of the existing additional-profile feature. |
+| 3.2.16 | 2.1.16 | Preserve the initial CAA evidence after a failed legacy fallback, with a shareable diagnostic summary. |
+| 3.2.17 | 2.1.17 | First-page mobile Top GraphQL media search and batched response updates. |
+| 3.2.18 | 2.1.18 | Cursor-based mobile Top GraphQL media search. |
+| 3.2.19 | 2.1.19 | Typed account results from the Instagram web search box. |
 
 See the [login migration guide](usage-guide/login-migration.md) for the current defaults and compatibility options. From aiograpi 2.0.3, `login()` follows an explicit fallback instruction returned by Instagram; it does not retry every failed CAA login through the legacy endpoint.
 

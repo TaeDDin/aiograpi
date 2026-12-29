@@ -1467,12 +1467,14 @@ class AuthAndStoryRegressionTestCase(unittest.IsolatedAsyncioTestCase):
         client = Client()
         sessionid = "1234567890123456789012345678901%3Atoken"
         client.user_info_v1 = AsyncMock(side_effect=ValidationError.from_exception_data("User", []))
+        client._user_short_from_private_stream = AsyncMock(side_effect=UserNotFound())
         client.user_short_gql = AsyncMock(return_value=UserShort(pk="1234567890123456789", username="example"))
 
         result = await client.login_by_sessionid(sessionid)
 
         self.assertTrue(result)
         client.user_info_v1.assert_called_once_with(1234567890123456789012345678901)
+        client._user_short_from_private_stream.assert_awaited_once_with("1234567890123456789012345678901")
         client.user_short_gql.assert_called_once_with(1234567890123456789012345678901)
         self.assertEqual(client.username, "example")
 
@@ -3594,7 +3596,7 @@ class UserMixinRegressionTestCase(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(user.username, "instagram")
         client.user_web_profile_info_gql.assert_called_once_with("25025320")
 
-    async def test_user_info_by_username_gql_parses_web_profile_without_update_headers_kwarg(
+    async def test_user_info_by_username_gql_parses_web_profile_with_request_headers(
         self,
     ):
         class DummyClient(UserMixin):
@@ -3613,7 +3615,7 @@ class UserMixinRegressionTestCase(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(user.pk, "123")
         self.assertEqual(user.username, "example")
         self.assertEqual(len(client.public_request_calls), 1)
-        self.assertEqual(client.public_request_calls[0]["kwargs"], {})
+        self.assertEqual(client.public_request_calls[0]["kwargs"], {"update_headers": False})
         self.assertIn(
             "web_profile_info/?username=example",
             client.public_request_calls[0]["url"],

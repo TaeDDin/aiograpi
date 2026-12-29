@@ -161,7 +161,7 @@ class Session:
             await self._client.__aenter__()
         headers = self.headers | (headers or {})
         headers = {k: v for k, v in headers.items() if v is not None}
-        kwargs = {k: v for k, v in kwargs.items() if v}
+        kwargs = {k: v for k, v in kwargs.items() if v or (k == "follow_redirects" and v is False)}
         return await self._client.request(*args, headers=headers, **kwargs)
 
     async def get(self, *args, **kwargs):
@@ -296,16 +296,12 @@ class CurlSession:
     def __init__(self, verify=True, impersonate="chrome136"):
         try:
             import requests
-            from curl_adapter import CurlCffiAdapter  # type: ignore[import-not-found, import-untyped]
+
+            from aiograpi.public_curl import PublicCurlAdapter
         except ImportError as exc:
             raise RuntimeError(
                 "curl public transport requires the optional curl extra: pip install aiograpi[curl]"
             ) from exc
-        try:
-            from curl_cffi.requests.impersonate import resolve_latest_browser_type as normalize_browser_type
-        except ImportError:
-            from curl_cffi.requests.impersonate import normalize_browser_type
-
         self.headers = {}
         self.verify = verify
         self.impersonate = impersonate
@@ -314,15 +310,17 @@ class CurlSession:
         self._client = requests.Session()
         self._client.verify = verify
 
-        class BrowserCurlAdapter(CurlCffiAdapter):
-            def set_curl_options(self, curl, *args, **kwargs):
-                super().set_curl_options(curl, *args, **kwargs)
-                # curl-adapter disables browser defaults; public web GraphQL requires them.
-                curl.impersonate(normalize_browser_type(self.impersonate_browser_type), default_headers=True)
-
-        adapter = BrowserCurlAdapter(impersonate_browser_type=impersonate)
+        adapter = PublicCurlAdapter(impersonate)
         self._client.mount("https://", adapter)
         self._client.mount("http://", adapter)
+
+    @property
+    def trust_env(self):
+        return self._client.trust_env
+
+    @trust_env.setter
+    def trust_env(self, value):
+        self._client.trust_env = value
 
     @property
     def cookies(self):
@@ -371,7 +369,7 @@ class CurlSession:
                 proxies={"http": proxy, "https": proxy} if proxy else None,
                 **kwargs,
             )
-        except (self._requests.exceptions.ConnectTimeout, self._requests.exceptions.ReadTimeout) as exc:
+        except self._requests.exceptions.Timeout as exc:
             raise ReadError(str(exc)) from exc
         except self._requests.exceptions.RequestException as exc:
             raise ConnectError(str(exc)) from exc

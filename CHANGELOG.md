@@ -6,6 +6,204 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 starting with 1.0.0.
 
+## Unreleased
+
+## 2.1.25 — 2026-12-05
+
+### Changed
+
+- The public curl transport now uses the SDK’s own Requests adapter backed by `curl_cffi`. Existing `pip install "aiograpi[curl]"` installations and `Client(public_transport="curl")` calls continue to work without the external `curl-adapter` package.
+
+## 2.1.24 — 2026-12-04
+
+### Fixed
+
+- Recover an incomplete place identity after a legacy location search returns HTTP 404. With a saved session, exact-PK lookup checks the place's web page and editor search before using a linked Facebook page ID or Meta place ID.
+
+## 2.1.23 — 2026-11-29
+
+### Added
+
+- Show the outcome of pre-password USDID registration in the sanitized login diagnostic, including code `4789001` when it appears in the first GraphQL error.
+
+## 2.1.22 — 2026-11-26
+
+### Fixed
+
+- Keep web stories with location stickers that supply a location ID and omit its name. Use an empty string for the missing or null name.
+
+## 2.1.21 — 2026-11-26
+
+### Added
+
+- Accept optional playback progress in `clip_seen()` for Reels and Clips ([instagrapi #2974](https://github.com/subzeroid/instagrapi/issues/2974)).
+
+## 2.1.20 — 2026-11-24
+
+### Fixed
+
+- Keep carousels and their child media in Top GraphQL search when an individual user tag has invalid coordinates. Preserve a tag's valid `x` and `y` fields when `position` is unusable ([instagrapi #2973](https://github.com/subzeroid/instagrapi/issues/2973)).
+
+## 2.1.19 — 2026-11-19
+
+### Added
+
+- Search for accounts through the Instagram web search box with `web_search_users()` and get typed `UserShort` results (instagrapi #2962).
+
+## 2.1.18 — 2026-11-19
+
+### Added
+
+- Continue mobile Top GraphQL media search with `media_search_top_gql_chunk()`. Each call returns one page and a cursor for the next page, with duplicate media filtered across pages (instagrapi #2961).
+
+## 2.1.17 — 2026-11-18
+
+### Added
+
+- Add `media_search_top_gql()` to return typed media from the first page of mobile Top GraphQL search (instagrapi #2961).
+
+### Fixed
+
+- Assemble batched GraphQL updates and append streamed list items in response order.
+
+## 2.1.16 — 2026-11-17
+
+### Fixed
+
+- Preserve the initial CAA outcome and response when the existing legacy fallback raises a login error. The standalone diagnostic exports a shareable summary of the initial stage; raw exception attributes remain private (instagrapi #2881).
+
+### Changed
+
+- Record synchronization through instagrapi 3.2.16, including the earlier reconciliation of the additional-profile flow already released in aiograpi 2.1.15.
+
+## 2.1.15 — 2026-11-16
+
+### Added
+
+- Add `create_secondary_account()` for the modern linked additional-profile flow, returning a typed user and separate session settings while preserving the main client. Reject ambiguous continuations and report potentially successful creation after an uncertain final response without retrying the mutation.
+
+### Fixed
+
+- Drain temporary additional-profile clients before propagating cancellation, including repeated cancellation during cleanup.
+
+### Changed
+
+- Use the current Python 3.13 patch in CI so tooling jobs run on Ubuntu 26.04. The recorded instagrapi baseline remains 3.2.14.
+
+## 2.1.14 — 2026-11-15
+
+### Fixed
+
+- Preserve emoji in `create_note()` by using the text-only Inbox Tray GraphQL mutation instead of the legacy REST endpoint (instagrapi #2886). Preserve the audience argument and typed `Note` return; reject unsuccessful or malformed creation responses without retrying the mutation.
+
+### Changed
+
+- Record runtime synchronization through instagrapi 3.2.14.
+
+## 2.1.13 — 2026-11-14
+
+### Fixed
+
+- Restore `create_music_note()` by sending the root-field and pando headers with the existing operation and payload (instagrapi #2949).
+
+### Changed
+
+- Record runtime synchronization through instagrapi 3.2.13.
+
+## 2.1.12 — 2026-11-14
+
+### Fixed
+
+- Keep `direct_send()` navigation metadata identical in the request header and body, including text, links and replies. Add an optional request-local `nav_chain` argument and support `send_attribute="inbox"` while preserving existing values and the historical default body chain (related to instagrapi #2870).
+
+### Changed
+
+- Record runtime synchronization through instagrapi 3.2.12.
+
+## 2.1.11 — 2026-11-13
+
+### Fixed
+
+- Derive the USDID registration key ID from the public key and repair legacy random IDs without rotating the saved UUID or key pair (#552).
+- Raise `PrivateError` when `media_search()` receives a missing, null or malformed media grid instead of silently returning empty or partial results. Preserve valid empty results, skip malformed individual nodes, and stop repeated pagination cursors (#553). This improves response validation; it does not restore server-side search availability.
+
+### Changed
+
+- Record runtime synchronization through instagrapi 3.2.11.
+
+## 2.1.10 — 2026-11-12
+
+### Added
+
+- Add awaitable `comment_likers_v1()` and route `comment_likers()` through the private comment-likers endpoint, returning raw user dictionaries with optional amount truncation (#550). Explicit GraphQL helpers and cursors remain available.
+
+### Changed
+
+- Record runtime synchronization through instagrapi 3.2.10.
+
+## 2.1.9 — 2026-11-10
+
+### Fixed
+
+- Replace the rejected legacy `users_stories_gql()` query with modern XDT web GraphQL, cap requests at 25 user IDs per batch, preserve per-user limits, and normalize web story media identifiers without cyclic owner graphs (#548).
+
+### Changed
+
+- Record runtime synchronization through instagrapi 3.2.9.
+
+## 2.1.8 — 2026-11-09
+
+### Added
+
+- Add awaited typed `user_stories_web()` results from the modern web stories GraphQL query, including authenticated `fb_dtsg` bootstrap and normalized media, owner, link and location metadata (#546).
+
+### Fixed
+
+- Inject the saved session into GraphQL requests and clear it during session reset. Existing private/default story routes and explicit raw legacy helpers remain unchanged (#546).
+
+### Changed
+
+- Record runtime synchronization through instagrapi 3.2.8.
+
+## 2.1.7 — 2026-11-07
+
+### Fixed
+
+- Resolve locations from complete private place identity before legacy name search, including location serialization for uploads and edits. Recognize explicit Facebook place IDs without inventing missing coordinates or changing explicit provider sources.
+
+## 2.1.6 — 2026-11-07
+
+### Fixed
+
+- Keep authenticated collection reads on private/mobile or existing app GraphQL routes; propagate restrictions and request failures instead of silently retrying legacy web queries.
+- Preserve pagination cursor ownership across endpoint failures, and report media fetch errors instead of empty or incomplete success.
+- Keep every response when fetching public stories for more than 50 users, and return an empty result without a request for an empty batch.
+
+## 2.1.5 — 2026-11-06
+
+### Changed
+
+- Use modern profile GraphQL for automatic public user lookups and direct ID lookups, preserving private-first routing and caches. Keep the explicit legacy username helper available.
+- Fetch public media directly with the existing modern GraphQL query instead of first sending the legacy media query.
+
+## [2.1.4] - 2026-11-06
+
+### Fixed
+
+- Keep legacy web-profile lookup headers scoped to that request so later public requests retain their configured session headers.
+- This header-isolation fix does not resolve Instagram legacy profile rate limits; existing modern profile GraphQL methods and query IDs are unchanged.
+
+## [2.1.3] - 2026-11-05
+
+### Fixed
+
+- Fetch password encryption keys from `launcher/sync/` and read error-response headers before automatic timeout retries, challenge handling or JSON parsing can discard them. Raise `ClientError` with response diagnostics when the key is absent.
+- Keep async login diagnostics on the private launcher path, preserving timeout budgets, response ordering and secret redaction.
+
+### Changed
+
+- Record runtime synchronization through instagrapi 3.2.3.
+
 ## [2.1.2] - 2026-10-27
 
 ### Changed

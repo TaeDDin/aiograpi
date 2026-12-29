@@ -31,6 +31,7 @@ if TYPE_CHECKING:
         domain: str
         email: Optional[str]
         graphql: Any
+        GRAPHQL_PUBLIC_WEB_API_URL: str
         handle_exception: Any
         ig_u_rur: Optional[str]
         ig_www_claim: Optional[str]
@@ -41,6 +42,8 @@ if TYPE_CHECKING:
         mid: str
         num_retry: int
         password: str
+        proxy: Optional[str]
+        override_app_version: bool
         phone_id: str
         phone_number: Optional[str]
         private: Any
@@ -67,6 +70,8 @@ if TYPE_CHECKING:
         usdid_private_key: str
         usdid_registered: bool
         with_challenge_flow: bool
+
+        def get_settings(self) -> Dict[str, Any]: ...
 
         @property
         def authorization(self) -> str: ...
@@ -102,6 +107,9 @@ if TYPE_CHECKING:
         def _extract_configured_media_or_raise(self, *args: Any, **kwargs: Any) -> Any: ...
 
         def _has_private_auth(self) -> bool: ...
+
+        @staticmethod
+        def _can_use_private_graphql_fallback(error: Exception) -> bool: ...
 
         def private_headers(self, headers: Optional[Dict[str, Any]] = None) -> Dict[str, Any]: ...
 
